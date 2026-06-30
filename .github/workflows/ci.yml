@@ -1,0 +1,36 @@
+name: JudgeFlow CI
+
+on:
+  push:
+    branches: [ main, master, dev ]
+  pull_request:
+    branches: [ main, master, dev ]
+
+jobs:
+  verify:
+    name: Code Quality & Build Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun Environment
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.2
+
+      - name: Install Monorepo Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate Database Client (Prisma)
+        run: bun run --cwd packages/db build || bunx --cwd packages/db prisma generate
+
+      - name: Run ESLint
+        run: bun run lint
+
+      - name: TypeScript Compilation Checks
+        run: bun run check-types
+
+      - name: Verify Turborepo Build Output
+        run: bun run build
